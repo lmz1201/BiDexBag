@@ -1,6 +1,6 @@
 # MANUS 双手遥操作数据链
 
-Ubuntu 518 / ROS 2 Humble / MANUS Integrated SDK 3.2.1。此仓库只归档上游数据和映射，不启动 MuJoCo、UR5 或 LEAP 真机驱动。
+Ubuntu 518 / ROS 2 Humble / MANUS Integrated SDK 3.2.1。此仓库只归档上游数据和映射。
 
 | 部分 | 入口 | 输入 → 输出 |
 |---|---|---|
