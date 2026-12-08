@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.env
+.env.*
+*.jsonl
+*.log
+config.local.json
+calibration-*.json
+recal-*.json
+*Offset.xml
+*.so
+*.dll
+*.zip
+*.tar.gz
