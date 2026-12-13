@@ -91,13 +91,13 @@ u'_j&=(BR_h)^\top\big[(Bx_j+b)-(Bp_h+b)\big]\\
 
 ```math
 p^-=p+v\Delta t,\qquad
-R^-=\operatorname{Exp}(\omega\Delta t)R.
+R^-=\mathrm{Exp}(\omega\Delta t)R.
 ```
 
 旋转过程噪声强度随上一次估计的角速度连续变化。设 `s = ‖ω‖`，`q₀` 为各手的标定基准，则
 
 ```math
-q_{\rm rot}(s)=q_0\left(0.25+3.75\frac{s^2}{s^2+0.8^2}\right).
+q_{\mathrm{rot}}(s)=q_0\left(0.25+3.75\frac{s^2}{s^2+0.8^2}\right).
 ```
 
 静止时取 `0.25q₀`，高速时趋近 `4q₀`。使用已估计的角速度可以避免单个异常测量直接放大自身权重。令 `W = diag(q_p I₃, q_rot I₃)`，连续白加速度模型离散化后得到
@@ -115,7 +115,7 @@ P^-=FPF^\top+Q.
 ```math
 \nu=\begin{bmatrix}
 p_m-p^-\\
-\operatorname{Log}(R_m(R^-)^\top)
+\mathrm{Log}(R_m(R^-)^\top)
 \end{bmatrix},\qquad
 S=HP^-H^\top+V.
 ```
@@ -134,7 +134,7 @@ D^2=\nu_R^\top S_R^{-1}\nu_R.
 \begin{aligned}
 K&=P^-H^\top S^{-1},\qquad \delta x=K\nu,\\
 p^+&=p^-+\delta p,\qquad
-R^+=\operatorname{Exp}(\delta\theta)R^-,\\
+R^+=\mathrm{Exp}(\delta\theta)R^-,\\
 v^+&=v^-+\delta v,\qquad \omega^+=\omega^-+\delta\omega.
 \end{aligned}
 ```
@@ -155,7 +155,7 @@ P_J=(I-KH)P^-(I-KH)^\top+KVK^\top.
 
 ```math
 e_p=p^\ast-p(q),\qquad
-e_R=\operatorname{Log}\left(R^\ast R(q)^\top\right).
+e_R=\mathrm{Log}\left(R^\ast R(q)^\top\right).
 ```
 
 对小关节增量 `Δq`，一阶近似为
@@ -163,15 +163,15 @@ e_R=\operatorname{Log}\left(R^\ast R(q)^\top\right).
 ```math
 \begin{aligned}
 p(q+\Delta q)&\approx p(q)+J_p\Delta q,\\
-R(q+\Delta q)&\approx\operatorname{Exp}(J_R\Delta q)R(q).
+R(q+\Delta q)&\approx\mathrm{Exp}(J_R\Delta q)R(q).
 \end{aligned}
 ```
 
 因此需要同时满足 `J_p Δq ≈ e_p` 和 `J_R Δq ≈ e_R`。用特征长度 `L` 将角度误差换成等效位移，构造
 
 ```math
-J_w=\begin{bmatrix}J_p\\LJ_R\end{bmatrix},\qquad
-e_w=\begin{bmatrix}e_p\\Le_R\end{bmatrix}.
+J_w=\begin{bmatrix}J_p\\ LJ_R\end{bmatrix},\qquad
+e_w=\begin{bmatrix}e_p\\ Le_R\end{bmatrix}.
 ```
 
 默认 `L = 0.18` m，此时 `1°` 的朝向误差等效于约 3.14 mm 的位置误差。增大 `L` 会提高姿态项在误差取舍中的权重。
@@ -243,7 +243,7 @@ b_j=\max\left(0,1-\frac{\min(q_j-q_j^{\min},q_j^{\max}-q_j)}{0.15}\right).
 在基础目标中加入连续性项和边界项，取 `μ = 4 × 10⁻⁶`、`η = 4 × 10⁻⁴`。
 
 ```math
-\Phi_{\rm impl}=\Phi+\mu\|d+\Delta q\|^2+\eta\|D\Delta q\|^2.
+\Phi_{\mathrm{impl}}=\Phi+\mu\|d+\Delta q\|^2+\eta\|D\Delta q\|^2.
 ```
 
 沿用前面的求导步骤，就得到 [v2.py 中 solve 函数](rigid_v2/v2.py) 实际求解的线性系统。
@@ -282,15 +282,15 @@ U_m=1.5\,U_h B_h B_m^\top.
 ```math
 \begin{aligned}
 \widehat{\ddot q}_k&=(\dot q_k-\dot q_{k-1})/\Delta t,\\
-\hat\tau_{\rm free}&=M(q)\widehat{\ddot q}+h(q,\dot q)-\tau_{\rm passive},\\
-r&=\tau_{\rm actuator}-\hat\tau_{\rm free}.
+\hat\tau_{\mathrm{free}}&=M(q)\widehat{\ddot q}+h(q,\dot q)-\tau_{\mathrm{passive}},\\
+r&=\tau_{\mathrm{actuator}}-\hat\tau_{\mathrm{free}}.
 \end{aligned}
 ```
 
 在手指关节上取残差绝对值，用目标角与实际角偏差增加受阻动作的权重，并降低快速运动时的响应。
 
 ```math
-\ell_j=|r_j|\frac{0.4+0.6\min(1,|q_j^{\rm cmd}-q_j|/0.04)}
+\ell_j=|r_j|\frac{0.4+0.6\min(1,|q_j^{\mathrm{cmd}}-q_j|/0.04)}
 {1+0.08|\dot q_j|}.
 ```
 
@@ -298,7 +298,7 @@ r&=\tau_{\rm actuator}-\hat\tau_{\rm free}.
 
 ```math
 \begin{aligned}
-s_f&=\operatorname{clip}\left(\frac{\max_{j\in f}\ell_j-a}{b-a},0,1\right),\\
+s_f&=\mathrm{clip}\left(\frac{\max_{j\in f}\ell_j-a}{b-a},0,1\right),\\
 y_{f,k}&=y_{f,k-1}+(1-e^{-\Delta t/0.04})(s_f-y_{f,k-1}).
 \end{aligned}
 ```
