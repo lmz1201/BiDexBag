@@ -6,17 +6,6 @@
 
 **当前验证范围**　`rigid_v2` 在 MuJoCo 中使用刚性物体，验证双腕跟踪、手指重定向与振动反馈。柔性袋展开、撑口与实际装袋留到实机阶段验证。每侧 UR5 和 LEAP Hand 分别求解 6 个臂关节与 16 个手指关节，双侧共 44 个自由度。
 
-## 方法来源与项目实现
-
-| 部分 | 来源与分工 |
-|---|---|
-| 手指优化 | 直接复用实验室版本中 `RobotTeleoperation.hand_retarget` 的 LEAP 目标构造逻辑、`VectorWristJointOptimizer`、`RobotAdaptor` 和 `RobotPinocchio`。手指间向量、捏合权重及其优化方法沿用该实现 |
-| 双手适配 | BiDexBag 将 MANUS 骨架点对齐到参考骨架，固定参考模型的七个臂关节，分别求解左右手，再按仿真模型重排关节、校正轴向符号和角度范围 |
-| 腕部控制 | 采用刚体变换、误差状态卡尔曼滤波、归一化新息检测和阻尼最小二乘等通用方法。本项目为双 UR5 组合实现绝对朝向映射、异常恢复、连续性约束及进场检查 |
-| 采集与反馈 | 基于 libsurvive、MANUS SDK、ROS 2 和 MuJoCo 搭建数据链路。在仿真中以关节力矩残差估计各指负载，并与接触力对照。反馈参数和判据属于本项目的实验设计，仍需验证 |
-
-**版本说明**　[手指适配器](mapping/manus_to_leap.py) 使用实验室 PiVLA 工程内的 `retargeting` 快照，按 SHA-256 校验 `robot_teleoperation.py` 和 `retarget_optimizer.py`。PiVLA 是此处的工程来源名称。上游仓库已重构，当前公开版的[优化器目录](https://github.com/Mingrui-Yu/retargeting/tree/3846d3fa207165bb0d498145aac8b885a28ea923/src/retargeting/core/optimizers)与本项目所用旧接口不同，不能直接替换。
-
 ## 数据链路
 
 ```mermaid
@@ -63,4 +52,4 @@ Core 使用 Tracker 安装偏移统一腕部与骨架坐标。接收端从同一
 
 ## 范围与依赖
 
-本仓库归档算法和仿真脚本。运行依赖 ROS 2 Humble、MANUS SDK 与消息包、libsurvive、MuJoCo、NumPy、SciPy 和上述实验室重定向环境。场景模型、设备编号、安装偏移、滤波标定数据和运行日志由本地维护。原版脚本的离线检查已通过，现场朝向精度及负载反馈效果仍待验证。
+本仓库归档算法和仿真脚本。运行依赖 ROS 2 Humble、MANUS SDK 与消息包、libsurvive、MuJoCo、NumPy、SciPy 和外部手指重定向环境。场景模型、设备编号、安装偏移、滤波标定数据和运行日志由本地维护。原版脚本的离线检查已通过，现场朝向精度及负载反馈效果仍待验证。
