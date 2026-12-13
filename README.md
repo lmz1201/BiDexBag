@@ -47,7 +47,7 @@ Core 使用 Tracker 安装偏移统一腕部与骨架坐标。接收端从同一
 - 用六维加权 IK 取代位置优先求解，取消仿真跟踪阶段逐关节速度截断，保留角度范围及模型执行器限制。
 - 新增姿态坐标轴与 CSV 诊断，区分输入、滤波、求解和执行误差。默认振动反馈改用关节负载估计。
 
-原有独立映射入口保留在 [mapping/](mapping/)，更新前的仓库快照见 [archive/pre-rigid-v2](https://github.com/lmz1201/BiDexBag/tree/archive/pre-rigid-v2)。
+原有独立映射入口保留在 [mapping/](mapping/)。
 
 ## 数学原理
 
