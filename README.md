@@ -8,20 +8,7 @@
 
 ## 数据链路
 
-```mermaid
-flowchart TD
-    A[VIVE Tracker] --> B[libsurvive 位姿解算]
-    B -->|OSC| C[MANUS Core]
-    D[MANUS 手套] --> C
-    C --> E[MANUS SDK 与 ROS 2 发布器]
-    E --> F[同帧腕部位姿与手指骨架]
-    F --> G[腕部滤波与六维逆运动学]
-    F --> H[腕部局部骨架与手指重定向]
-    G --> I[MuJoCo 双臂双手仿真]
-    H --> I
-    I --> J[关节负载估计]
-    J -->|ROS 2 振动指令| D
-```
+![双手遥操作数据链路](docs/teleop-data-flow.svg)
 
 Core 使用 Tracker 安装偏移统一腕部与骨架坐标。接收端从同一帧提取两路输入，先用原始腕部位姿计算手指局部坐标，再单独滤波腕部，避免滤波延迟被误解为手指运动。
 

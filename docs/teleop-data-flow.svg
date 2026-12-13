@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="584" viewBox="0 0 1000 584" role="img" aria-labelledby="title desc">
+<title id="title">BiDexBag 双手遥操作数据链路</title>
+<desc id="desc">VIVE Tracker 经 libsurvive 和 OSC 接入 MANUS Core，与手套骨架同步发布。腕部和手指分开求解后驱动 MuJoCo，关节负载估计经 ROS 2 返回手套。</desc>
+<defs><marker id="m225bb2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#225bb2"/></marker><marker id="m007569" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#007569"/></marker><marker id="m243953" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#243953"/></marker><marker id="ma14a0a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#a14a0a"/></marker></defs>
+<rect width="1000" height="584" rx="18" fill="#f6f9fd"/>
+<g font-family="Segoe UI, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="600" text-anchor="middle">
+<rect x="21" y="29" width="168" height="54" rx="12" fill="#fff" stroke="#225bb2" stroke-width="1.7"/><text x="105" y="63" fill="#225bb2">VIVE Tracker</text>
+<rect x="220" y="29" width="218" height="54" rx="12" fill="#fff" stroke="#225bb2" stroke-width="1.7"/><text x="329" y="63" fill="#225bb2">libsurvive 位姿解算</text>
+<rect x="518" y="29" width="184" height="54" rx="12" fill="#fff" stroke="#243953" stroke-width="1.7"/><text x="610" y="63" fill="#243953">MANUS Core</text>
+<rect x="763" y="29" width="188" height="54" rx="12" fill="#fff" stroke="#007569" stroke-width="1.7"/><text x="857" y="63" fill="#007569">MANUS 手套</text>
+<path d="M189 56H217" fill="none" stroke="#225bb2" stroke-width="2.5" marker-end="url(#m225bb2)"/><path d="M438 56H515" fill="none" stroke="#225bb2" stroke-width="2.5" marker-end="url(#m225bb2)"/><text x="478" y="44" fill="#225bb2" font-size="17">OSC</text><path d="M763 56H705" fill="none" stroke="#007569" stroke-width="2.5" marker-end="url(#m007569)"/>
+<rect x="428" y="123" width="364" height="54" rx="12" fill="#fff" stroke="#243953" stroke-width="1.7"/><text x="610" y="157" fill="#243953">MANUS SDK 与 ROS 2 发布器</text>
+<path d="M610 83V120" fill="none" stroke="#243953" stroke-width="2.5" marker-end="url(#m243953)"/>
+<rect x="428" y="217" width="364" height="54" rx="12" fill="#e7edf6" stroke="#243953" stroke-width="1.7"/><text x="610" y="251" fill="#243953">同帧腕部位姿与手指骨架</text>
+<path d="M610 177V214" fill="none" stroke="#243953" stroke-width="2.5" marker-end="url(#m243953)"/>
+<rect x="192" y="327" width="306" height="54" rx="12" fill="#e7f0ff" stroke="#225bb2" stroke-width="1.7"/><text x="345" y="361" fill="#225bb2">腕部滤波与六维逆运动学</text>
+<rect x="564" y="327" width="332" height="54" rx="12" fill="#def6ef" stroke="#007569" stroke-width="1.7"/><text x="730" y="361" fill="#007569">腕部局部骨架与手指重定向</text>
+<path d="M545 271V297H345V324" fill="none" stroke="#225bb2" stroke-width="2.5" marker-end="url(#m225bb2)"/><path d="M675 271V297H730V324" fill="none" stroke="#007569" stroke-width="2.5" marker-end="url(#m007569)"/>
+<path d="M345 381V411H478V434" fill="none" stroke="#225bb2" stroke-width="2.5" marker-end="url(#m225bb2)"/><path d="M730 381V411H602V434" fill="none" stroke="#007569" stroke-width="2.5" marker-end="url(#m007569)"/>
+<text x="282" y="405" fill="#225bb2" font-size="17">双侧 12 轴</text><text x="798" y="405" fill="#007569" font-size="17">双侧 32 轴</text>
+<rect x="372" y="437" width="336" height="54" rx="12" fill="#fff" stroke="#243953" stroke-width="1.7"/><text x="540" y="471" fill="#243953">MuJoCo 双臂双手仿真</text>
+<path d="M540 491V511" fill="none" stroke="#a14a0a" stroke-width="2.5" marker-end="url(#ma14a0a)"/><rect x="420" y="514" width="240" height="54" rx="12" fill="#fff1de" stroke="#a14a0a" stroke-width="1.7"/><text x="540" y="548" fill="#a14a0a">关节负载估计</text>
+<path d="M660 541H953V110H857V86" fill="none" stroke="#a14a0a" stroke-width="2.5" marker-end="url(#ma14a0a)"/>
+<text x="806" y="527" fill="#a14a0a">ROS 2 振动指令</text>
+</g></svg>
