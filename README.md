@@ -6,6 +6,19 @@
 
 **当前验证范围**　`rigid_v2` 在 MuJoCo 中使用刚性物体，验证双腕跟踪、手指重定向与振动反馈。柔性袋展开、撑口与实际装袋留到实机阶段验证。每侧 UR5 和 LEAP Hand 分别求解 6 个臂关节与 16 个手指关节，双侧共 44 个自由度。
 
+## 方法来源与项目实现
+
+BiDexBag 的手指重定向基于 Chendong Xin、Mingrui Yu、Yongpeng Jiang、Zhefeng Zhang 和 Xiang Li 的研究 [*Analyzing Key Objectives in Human-to-Robot Retargeting for Dexterous Manipulation*](https://doi.org/10.1109/RAP.2026.3656110)（IEEE Robotics and Automation Practice，2026）。感谢作者公开 [Mingrui-Yu/retargeting](https://github.com/Mingrui-Yu/retargeting) 的方法与代码。另见[论文预印本](https://arxiv.org/abs/2506.09384)和[项目主页](https://mingrui-yu.github.io/retargeting/)。
+
+| 部分 | 来源与分工 |
+|---|---|
+| 手指优化 | 直接复用实验室版本中 `RobotTeleoperation.hand_retarget` 的 LEAP 目标构造逻辑、`VectorWristJointOptimizer`、`RobotAdaptor` 和 `RobotPinocchio`。手指间向量、捏合权重及其优化方法沿用该实现 |
+| 双手适配 | BiDexBag 将 MANUS 骨架点对齐到参考骨架，固定参考模型的七个臂关节，分别求解左右手，再按仿真模型重排关节、校正轴向符号和角度范围 |
+| 腕部控制 | 采用刚体变换、误差状态卡尔曼滤波、归一化新息检测和阻尼最小二乘等通用方法。本项目为双 UR5 组合实现绝对朝向映射、异常恢复、连续性约束及进场检查 |
+| 采集与反馈 | 基于 libsurvive、MANUS SDK、ROS 2 和 MuJoCo 搭建数据链路。在仿真中以关节力矩残差估计各指负载，并与接触力对照。反馈参数和判据属于本项目的实验设计，仍需验证 |
+
+**版本说明**　[手指适配器](mapping/manus_to_leap.py) 使用实验室 PiVLA 工程内的 `retargeting` 快照，按 SHA-256 校验 `robot_teleoperation.py` 和 `retarget_optimizer.py`。PiVLA 是此处的工程来源名称。上游仓库已重构，当前公开版的[优化器目录](https://github.com/Mingrui-Yu/retargeting/tree/3846d3fa207165bb0d498145aac8b885a28ea923/src/retargeting/core/optimizers)与本项目所用旧接口不同，不能直接替换。
+
 ## 数据链路
 
 ```mermaid
@@ -16,7 +29,7 @@ flowchart TD
     C --> E[MANUS SDK 与 ROS 2 发布器]
     E --> F[同帧腕部位姿与手指骨架]
     F --> G[腕部滤波与六维逆运动学]
-    F --> H[腕部局部骨架与 PiVLA 重定向]
+    F --> H[腕部局部骨架与手指重定向]
     G --> I[MuJoCo 双臂双手仿真]
     H --> I
     I --> J[关节负载估计]
@@ -32,12 +45,13 @@ Core 使用 Tracker 安装偏移统一腕部与骨架坐标。接收端从同一
 | [tracker/](tracker/) · [osc/](osc/) | Tracker 解算检查与 OSC 位姿转发。OSC 桥自身调用 libsurvive |
 | [ros2/](ros2/) | SDK 数据发布、安装偏移配置、双手骨架接收和本地转发 |
 | [mapping/wrist_pose.py](mapping/wrist_pose.py) | 独立输出腕部位置和四元数，保留原有相对映射 |
-| [mapping/manus_to_leap.py](mapping/manus_to_leap.py) | 构造 PiVLA 手指优化目标，输出每手 16 个关节角 |
-| [rigid_v2/run_v2.sh](rigid_v2/run_v2.sh) · [仿真驱动](rigid_v2/rigid_kalman_limit_driver.py) | 连接接收器与仿真，管理位置执行器、进场和物体复位 |
-| [bag_run.py](rigid_v2/bag_run.py) · [bag_follow_pose.py](rigid_v2/bag_follow_pose.py) · [calibration.py](rigid_v2/calibration.py) | 采样、方向参考、待机姿态与接管路径检查 |
-| [bag_kin.py](rigid_v2/bag_kin.py) · [v2.py](rigid_v2/v2.py) | 正运动学、手掌坐标系、雅可比矩阵、加权 IK 和误差记录 |
-| [wrist_kalman.py](rigid_v2/wrist_kalman.py) · [跟踪主循环](rigid_v2/bag_pivla_kalman_limit.py) | 双腕状态估计、异常观测处理、双手异步求解及关节顺序与符号适配 |
-| [bag_contact.py](rigid_v2/bag_contact.py) · [bag_vibration.py](rigid_v2/bag_vibration.py) | 估计各指负载，记录接触力对照，发布振动强度并在超时后清零 |
+| [mapping/manus_to_leap.py](mapping/manus_to_leap.py) | 调用外部手指重定向目标构造与优化器，输出每手 16 个关节角 |
+| [rigid_v2/run_v2.sh](rigid_v2/run_v2.sh) · [仿真驱动](rigid_v2/simulation_driver.py) | 连接接收器与仿真，管理位置执行器、进场和物体复位 |
+| [simulation_session.py](rigid_v2/simulation_session.py) · [initial_pose.py](rigid_v2/initial_pose.py) · [calibration.py](rigid_v2/calibration.py) | 采样、方向参考、待机姿态与接管路径检查 |
+| [kinematics.py](rigid_v2/kinematics.py) · [wrist_ik.py](rigid_v2/wrist_ik.py) | 正运动学、手掌坐标系、雅可比矩阵与加权 IK |
+| [wrist_kalman.py](rigid_v2/wrist_kalman.py) · [跟踪主循环](rigid_v2/teleop_controller.py) | 双腕状态估计、异常观测处理、双手异步求解及关节顺序与符号适配 |
+| [contact_estimator.py](rigid_v2/contact_estimator.py) · [haptic_feedback.py](rigid_v2/haptic_feedback.py) | 估计各指负载，记录接触力对照，发布振动强度并在超时后清零 |
+| [diagnostics.py](rigid_v2/diagnostics.py) | 记录 CSV 日志，在仿真中叠加输入、滤波、求解和执行姿态 |
 | [test_v2.py](rigid_v2/test_v2.py) | 用合成轨迹检查跳变、快速转腕、追踪恢复及 IK 可达性 |
 
 ## rigid_v2 更新
@@ -54,6 +68,11 @@ Core 使用 Tracker 安装偏移统一腕部与骨架坐标。接收端从同一
 下文使用列向量。R 将局部向量旋转到世界坐标系，Exp(u) 将旋转向量转换为旋转矩阵，Log(R) 返回对应的三维旋转向量。长度用米，角度用弧度。
 
 ### 1. 腕部映射与手指解耦
+
+腕部位置按接管后的位移等比例跟踪，手掌朝向保留接管时的倾角。先在同一帧内算出手指相对腕部的位置，再独立滤波双腕，减少手腕运动对手指映射的干扰。
+
+<details>
+<summary>展开腕部映射与手指解耦的数学推导</summary>
 
 追踪空间的竖直方向为 z。把右手前伸位移 d 投影到水平面，归一化得到前向 x，再以叉积构造侧向 y。三个轴作为行向量组成追踪世界到仿真世界的旋转矩阵 A。
 
@@ -85,7 +104,14 @@ u'_j&=(BR_h)^\top\big[(Bx_j+b)-(Bp_h+b)\big]\\
 
 这说明共同的刚体运动会抵消。若先单独平滑腕部，再与当前帧的指尖相减，时间差会被误认为手指运动。
 
+</details>
+
 ### 2. 旋转空间中的自适应卡尔曼滤波
+
+滤波器在静止时抑制抖动，在快速转腕时提高对新观测的响应。对明显偏离预测的姿态，结合后续观测区分短暂跳变与持续转动。
+
+<details>
+<summary>展开旋转空间中的自适应卡尔曼滤波的数学推导</summary>
 
 每只手维护位置、朝向、线速度和角速度 (p, R, v, ω)。姿态本身用旋转矩阵表示，误差用三维小旋转表示，误差状态共 12 维。经过采样间隔 Δt，常速度模型给出
 
@@ -145,7 +171,14 @@ v^+&=v^-+\delta v,\qquad \omega^+=\omega^-+\delta\omega.
 P_J=(I-KH)P^-(I-KH)^\top+KVK^\top.
 ```
 
+</details>
+
 ### 3. 六维加权阻尼最小二乘逆运动学
+
+手腕转动几度就可能让指尖偏离袋口。求解器用特征长度统一位置与角度误差的尺度，并在接近奇异位形时增大阻尼，减少关节突变。
+
+<details>
+<summary>展开六维加权阻尼最小二乘逆运动学的数学推导</summary>
 
 **为什么同时优化位置和朝向？** 撑住袋口时，腕部位置不变也可能发生指尖偏移。若指尖到旋转轴的垂直距离为 r，转角为 θ，则位移为 2r sin(|θ|/2)。以 r = 0.18 m 为例，转动 5° 就会产生约 15.7 mm 的指尖位移。这是几何示例，实际偏移随指形和旋转轴变化。
 
@@ -246,7 +279,7 @@ b_j=\max\left(0,1-\frac{\min(q_j-q_j^{\min},q_j^{\max}-q_j)}{0.15}\right).
 \Phi_{\mathrm{impl}}=\Phi+\mu\|d+\Delta q\|^2+\eta\|D\Delta q\|^2.
 ```
 
-沿用前面的求导步骤，就得到 [v2.py 中 solve 函数](rigid_v2/v2.py) 实际求解的线性系统。
+沿用前面的求导步骤，就得到 [wrist_ik.py 中 solve 函数](rigid_v2/wrist_ik.py) 实际求解的线性系统。
 
 ```math
 \boxed{
@@ -257,15 +290,22 @@ b_j=\max\left(0,1-\frac{\min(q_j-q_j^{\min},q_j^{\max}-q_j)}{0.15}\right).
 
 实现通过线性方程求解器直接得到增量，再将 q + Δq 投影到关节角范围内。每帧最多评估 18 个候选姿态，以加权位姿残差和相对上一帧的关节偏移选优。位置误差不超过 2 mm 且角度误差不超过 1° 时接受结果，否则保留上次指令。这两个阈值是求解器判据，不能视为机器人实际跟踪精度。
 
-### 4. PiVLA 手指重定向
+</details>
 
-每侧取拇指、食指、中指和无名指的指尖及其父节点，共八个局部点。将它们按行组成 U<sub>h</sub> ∈ ℝ<sup>8×3</sup>。用人手参考基 B<sub>h</sub> 与 PiVLA 模型参考基 B<sub>m</sub> 对齐方向，得到参考点集
+### 4. 手指重定向与 LEAP Hand 适配
+
+每只手用八个骨架点描述四指运动。外部重定向算法求解手指关节，项目适配层将结果转换到左右 LEAP Hand 的关节顺序与方向。
+
+<details>
+<summary>展开手指重定向与 LEAP Hand 适配的数学推导</summary>
+
+每侧取拇指、食指、中指和无名指的指尖及其父节点，共八个局部点。将它们按行组成 U<sub>h</sub> ∈ ℝ<sup>8×3</sup>。用人手参考基 B<sub>h</sub> 与 参考机器人模型的局部基 B<sub>m</sub> 对齐方向，得到参考点集
 
 ```math
 U_m=1.5\,U_h B_h B_m^\top.
 ```
 
-这里的 1.5 是手指局部骨架的尺度系数，腕部位移仍按 1∶1 映射。PiVLA 将这些点填入参考骨架，固定原模型的七个机械臂关节，仅优化手指关节。向量匹配的基本形式可写成
+这里的 1.5 是手指局部骨架的尺度系数，腕部位移仍按 1∶1 映射。项目适配层将这些点填入参考骨架，固定原模型的七个机械臂关节，仅优化手指关节。向量匹配的基本形式可写成
 
 ```math
 \min_{q_f^{\min}\le q_f\le q_f^{\max}}
@@ -273,9 +313,16 @@ U_m=1.5\,U_h B_h B_m^\top.
 [p_b(q_f)-p_a(q_f)]-[u_b-u_a]\right\|^2.
 ```
 
-上式说明向量约束的几何含义，具体目标项和权重由外部 PiVLA 构造。求解结果经过关节重排、轴向符号修正和限位后送给 LEAP Hand。每侧输出 [q<sub>arm</sub>; q<sub>f</sub>] 共 22 个关节角。操作者只改变捏合手势时，手指优化器不会修改腕部目标。
+上式说明向量约束的几何含义，具体目标项和权重由实验室版本的外部重定向代码构造。求解结果经过关节重排、轴向符号修正和限位后送给 LEAP Hand。每侧输出 [q<sub>arm</sub>; q<sub>f</sub>] 共 22 个关节角。操作者只改变捏合手势时，手指优化器不会修改腕部目标。
+
+</details>
 
 ### 5. 关节负载估计与振动反馈
+
+从执行器力矩中扣除估计的空载力矩，再结合速度和跟踪误差计算振动强度。仿真接触力提供独立对照，便于检查空载误振和接触漏检。
+
+<details>
+<summary>展开关节负载估计与振动反馈的数学推导</summary>
 
 从关节速度差分估计加速度，用仿真动力学预测空载所需驱动力矩。M 是质量矩阵，h 为偏置力，τ<sub>passive</sub> 为被动力矩。
 
@@ -305,6 +352,8 @@ y_{f,k}&=y_{f,k-1}+(1-e^{-\Delta t/0.04})(s_f-y_{f,k-1}).
 
 y<sub>f</sub> 表示负载强弱，不能直接解释为牛顿数。捏住薄膜和两指直接接触可能产生相似的负载，因此仅凭振动无法确认袋口已被抓住。仿真保留法向接触力作为独立对照，便于评估误触发、漏检和响应延迟。
 
+</details>
+
 ## 范围与依赖
 
-本仓库归档算法和仿真脚本。运行依赖 ROS 2 Humble、MANUS SDK 与消息包、libsurvive、MuJoCo、NumPy、SciPy 和外部 PiVLA 环境。场景模型、设备编号、安装偏移、滤波标定数据和运行日志由本地维护。原版脚本的离线检查已通过，现场朝向精度及负载反馈效果仍待验证。
+本仓库归档算法和仿真脚本。运行依赖 ROS 2 Humble、MANUS SDK 与消息包、libsurvive、MuJoCo、NumPy、SciPy 和上述实验室重定向环境。场景模型、设备编号、安装偏移、滤波标定数据和运行日志由本地维护。原版脚本的离线检查已通过，现场朝向精度及负载反馈效果仍待验证。

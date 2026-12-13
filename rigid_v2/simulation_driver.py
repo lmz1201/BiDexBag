@@ -1,7 +1,7 @@
 import sys
 import time
 import numpy as np
-import bag_pivla_kalman_limit as p
+import teleop_controller as p
 
 bag, mj = p.bag, p.mj
 arm = np.r_[0:6, 22:28]

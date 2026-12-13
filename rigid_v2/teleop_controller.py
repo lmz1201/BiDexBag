@@ -11,11 +11,14 @@ from pathlib import Path
 
 import numpy as np
 
-import bag_run as bag
+from diagnostics import Trace
+import simulation_session as bag
 from wrist_kalman import load_filters
-from bag_kin import mj, SIDES, JOINTS, ARM_IDX, FINGER_IDX, unit
+from kinematics import mj, SIDES, JOINTS, ARM_IDX, FINGER_IDX, unit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mapping"))
+# See README: the reference builder and optimizer come from the lab snapshot
+# of Mingrui-Yu/retargeting, not the current upstream package layout.
 from manus_to_leap import OLD, NAMES, Q0, PAIRS, Reference, load_pi, palm
 
 SCENE = Path(__file__).resolve().parent / "model/teleop_scene.xml"
@@ -183,7 +186,7 @@ def make_tracker(models, remaps):
         dbg_left = 8
         wrist_filters = load_filters()
         import os
-        trace=bag.v2.Trace()
+        trace=Trace()
         f.kin.fk(q)
         wrists = [(reading[0].copy(), reading[1].copy(), f.kin.pose(i))
                   for i, reading in enumerate(reads)]
@@ -330,13 +333,13 @@ def main():
     full = bag.Full(SCENE)
     models, remaps = build(full, args.urdf)
     if args.check_only:
-        import v2
+        import wrist_ik
         k=full.kin
         for i in range(2):
             k.fk(k.start)
             target=k.pose(i)
-            target[:3,:3]=v2.Rot.from_rotvec([.01,0.,0.]).as_matrix()@target[:3,:3]
-            candidate,ok=v2.solve(k,k.start,i,target)
+            target[:3,:3]=wrist_ik.Rot.from_rotvec([.01,0.,0.]).as_matrix()@target[:3,:3]
+            candidate,ok=wrist_ik.solve(k,k.start,i,target)
             print("UR5 local IK test",i,k.v2stats)
             if not ok: raise ValueError("UR5 IK smoke test failed")
         mj.mj_forward(full.m,full.d)

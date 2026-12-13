@@ -1,4 +1,4 @@
-from v2 import Log
+from diagnostics import Log
 """Force samples in right/left order. Runs only in the MuJoCo process."""
 import os
 import socket
@@ -53,7 +53,7 @@ class Feedback:
         self.force = np.zeros(6)
         self.sock, child = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
         try:
-            self.process = subprocess.Popen(["/usr/bin/python3", str(Path(__file__).with_name("bag_vibration.py")), str(child.fileno())], pass_fds=(child.fileno(),))
+            self.process = subprocess.Popen(["/usr/bin/python3", str(Path(__file__).with_name("haptic_feedback.py")), str(child.fileno())], pass_fds=(child.fileno(),))
         finally:
             child.close()
         self.sock.setblocking(False)

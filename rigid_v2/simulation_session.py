@@ -5,8 +5,8 @@ import socket
 import sys
 import time
 
-from bag_kin import *
-import v2
+from kinematics import *
+import wrist_ik
 
 from calibration import capture,direction
 
@@ -140,7 +140,7 @@ def stats(k,q):
     return d,e,a
 
 def follow_goal(f,span,park=None):
-    from bag_follow_pose import candidate_poses
+    from initial_pose import candidate_poses
     k=f.kin
     last="无符合条件的运动学解"
     source=k.start if park is None else park
@@ -481,7 +481,7 @@ def calibrate_pair(sock, f, viewer, mode, park):
                 pair = _short_pose(sock, SIDES)
                 span = check_human(pair, axes)
                 q = follow_goal(f, span, park)
-                q = v2.entry(f,q,pair,axes,park,basis)
+                q = wrist_ik.entry(f,q,pair,axes,park,basis)
             except ValueError as exc:
                 print("接管起点未通过：", exc, "。只重做双手接管。", flush=True)
                 continue
@@ -499,7 +499,7 @@ def calibrate_pair(sock, f, viewer, mode, park):
                     )
                 for i, reading in enumerate(latest):
                     basis(reading[2], i)
-                    if v2.deg(reading[1]@pair[i][1].T)>8:
+                    if wrist_ik.deg(reading[1]@pair[i][1].T)>8:
                         raise ValueError("Wrist turned during entry, hold still and retry")
             except ValueError as exc:
                 f.move(viewer, q, park)
@@ -522,7 +522,7 @@ def ref_data(k,i,q,reading):
     return p.copy(),rot.copy(),markers[1::2].copy(),hr.copy(),T,rel,scale
 
 def arm_track(k,q,i,target,dt):
-    return v2.solve(k,q,i,target)
+    return wrist_ik.solve(k,q,i,target)
 
 def finger_track(k, q, i, target, dt):
     idx = FINGER_IDX[i]
@@ -568,7 +568,7 @@ def _apply_direct_tracking_pose(f, q):
 
 
 def track(f,viewer,sock,axes,reads,q):
-    from bag_contact import Feedback
+    from contact_estimator import Feedback
     feedback = Feedback(f.m)
     try:
         return track_with_feedback(f,viewer,sock,axes,reads,q,feedback)

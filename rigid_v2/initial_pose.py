@@ -1,7 +1,7 @@
 """Offline initial pose search for the native UR5+LEAP apple/bag model.
 
 Wrist position = matching hand-base origins; wrist rotation = anatomical
-forward/left/up in bag_kin. Neither native q sign convention nor wrist sites
+forward/left/up in kinematics. Neither native q sign convention nor wrist sites
 from the original MANUS scene are copied into this scene.
 """
 

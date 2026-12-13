@@ -1,5 +1,5 @@
 import numpy as np
-from v2 import solve,Rot,deg
+from wrist_ik import solve,Rot,deg
 from wrist_kalman import load_filters
 def rz(a):return Rot.from_euler('z',a,degrees=True).as_matrix()
 for side,f in load_filters().items():
