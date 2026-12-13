@@ -8,8 +8,6 @@
 
 ## 方法来源与项目实现
 
-BiDexBag 的手指重定向基于 Chendong Xin、Mingrui Yu、Yongpeng Jiang、Zhefeng Zhang 和 Xiang Li 的研究 [*Analyzing Key Objectives in Human-to-Robot Retargeting for Dexterous Manipulation*](https://doi.org/10.1109/RAP.2026.3656110)（IEEE Robotics and Automation Practice，2026）。感谢作者公开 [Mingrui-Yu/retargeting](https://github.com/Mingrui-Yu/retargeting) 的方法与代码。另见[论文预印本](https://arxiv.org/abs/2506.09384)和[项目主页](https://mingrui-yu.github.io/retargeting/)。
-
 | 部分 | 来源与分工 |
 |---|---|
 | 手指优化 | 直接复用实验室版本中 `RobotTeleoperation.hand_retarget` 的 LEAP 目标构造逻辑、`VectorWristJointOptimizer`、`RobotAdaptor` 和 `RobotPinocchio`。手指间向量、捏合权重及其优化方法沿用该实现 |
