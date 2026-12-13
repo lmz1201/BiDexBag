@@ -1,0 +1,8 @@
+model/
+wrist_noise/
+logs/
+palm_axes.json
+palm_axes.tmp
+view_pose.json
+__pycache__/
+*.pyc
