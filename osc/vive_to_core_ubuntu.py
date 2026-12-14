@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """VIVE Tracker 3.0 -> libsurvive Simple API -> MANUS Integrated 3.2.1.
 
-On 518: python3 vive_to_core_ubuntu.py [--check]
+python3 vive_to_core_ubuntu.py [--check]
 Only the Integrated SDK receiver needs to enable OSC. No ROS environment needed.
 """
 import argparse
@@ -145,7 +145,7 @@ class Hand:
         return "有新位姿" if age < GAP else f"已 {age:.1f}s 无新位姿"
 
 
-def stream(api, ctx, sock, dest, stopping):
+def stream(api, ctx, sock, dest, stopping, mirror=False):
     hands = {side: Hand() for side in TRACKERS.values()}
     next_coords = next_status = 0
     pose = api.Pose()
@@ -181,6 +181,8 @@ def stream(api, ctx, sock, dest, stopping):
                 hand.invalid += 1
                 continue
             sock.sendto(packet, dest)
+            if mirror:
+                sock.sendto(packet, ("127.0.0.1", 18445))
             hand.stamp, hand.last_sent, hand.restart_stamp = stamp, now, None
             hand.sent += 1
         now = time.monotonic()
@@ -193,6 +195,7 @@ def stream(api, ctx, sock, dest, stopping):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mirror-offset", action="store_true", help="额外向本机 UDP 18445 发送标定用位姿")
     parser.add_argument("--check", action="store_true", help="检查共享库、ABI、API 和配置，不打开 USB")
     parser.add_argument("--lib", type=Path, help="libsurvive.so.0 的绝对路径")
     parser.add_argument("--config", type=Path, default=FIELD_CONFIG, help="现场配置，运行时使用副本")
@@ -261,7 +264,7 @@ def main():
                 try:
                     if not stopped:
                         api.start(ctx)
-                        stream(api, ctx, sock, dest, lambda: stopped)
+                        stream(api, ctx, sock, dest, lambda: stopped, mirror=args.mirror_offset)
                 finally:
                     api.close(ctx)
                     os.chdir(run_dir)

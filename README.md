@@ -25,7 +25,90 @@
 | [V2](rigid_v2/) | [teleop_controller.py](rigid_v2/teleop_controller.py) | [run_v2.sh](rigid_v2/run_v2.sh) | 保留实际手掌朝向，自适应滤波，六维加权逆运动学和关节负载反馈 |
 | [V3](rigid_v3/) | [teleop_controller.py](rigid_v3/teleop_controller.py) | [run_v3.sh](rigid_v3/run_v3.sh) | 跟踪时采用局部逆运动学，检查机械臂和手指间距，追踪异常后可重新接收腕部输入 |
 
+## 如何进行标定
+
+**移动基站后**重新标定追踪空间。**改变 Tracker 在手套上的安装位置或角度后**重新求解安装偏移。两者相互独立。以下命令均从仓库根目录执行。
+
+### 1. 基站标定
+
+停止占用 Tracker 的追踪或 OSC 转发进程。开启两台基站和两个 Tracker，把 Tracker 放在两台基站都能看见的工作区中央并保持静止。
+
+```bash
+bash calibration/lighthouse_calibration.sh
+```
+
+脚本在 `$HOME/manus/vive_ws/config/field/` 下新建独立目录，打印本次配置路径。确认两个基站均收到 OOTX 数据并完成全局求解后，按 Ctrl+C 正常退出。检查新文件中两个基站的 `OOTXSet` 和 `PositionSet` 均为 1，再用下列命令检查双侧位姿。将路径换成上一步打印的实际值。
+
+```bash
+export FIELD_CONFIG="/实际标定目录/config.json"
+bash tracker/run_tracker.sh "$FIELD_CONFIG"
+```
+
+确认两侧位姿稳定、移动方向与实际一致后退出检查。新文件不会覆盖旧配置，后续转发时用 `--config "$FIELD_CONFIG"` 显式指定。
+
+### 2. 使用已标定的 Tracker 安装偏移
+
+仓库保存了实验配置 `candidate-20261203-200409` 的 [LeftOffset.xml](calibration/offsets/LeftOffset.xml) 和 [RightOffset.xml](calibration/offsets/RightOffset.xml)。平移单位为毫米，旋转单位为度。两份文件对应当时的左右手安装方式。
+
+```bash
+bash ros2/run_publisher.sh calibration/offsets
+```
+
+确认发布器对左右手分别打印 `casing offset applied`。在已加载 ROS 2 环境的终端用 `ros2 param get /manus_data_publisher tracker_offset_dir` 核对目录。发布器已应用偏移，腕部映射不再叠加一次。
+
+<details>
+<summary>3. 重新求解 Tracker 安装偏移（五动作标定）</summary>
+
+开启 MANUS 的 OSC 接收。准备左右 Tracker 的序列号与左右手套的十六进制 ID，两类编号不能混用。采样期间保持同一套初始 XML。若使用其他初始文件，发布器目录和求解端的 `MANUS_OFFSET_DIR` 必须同时更改。
+
+**终端 A**　停止普通 OSC 转发，改用下列程序。它将同一份位姿发往 MANUS 和本机采样端口 18445。
+
+```bash
+export FIELD_CONFIG="/实际标定目录/config.json"
+python3 calibration/offset5/mirror.py --config "$FIELD_CONFIG" \
+    --left-tracker "左侧序列号" --right-tracker "右侧序列号"
+```
+
+**终端 B**　使用第 2 步的发布器。若已经启动，不要重复运行。
+
+**终端 C**　加载 ROS 2 和手套消息包，并使用能导入 rclpy、manus_ros2_msgs、NumPy 和 SciPy 的 Python 环境。
+
+```bash
+source /opt/ros/humble/setup.bash
+source "$HOME/manus/manus_ros_ws/install/setup.bash"
+export MANUS_OFFSET_DIR="$PWD/calibration/offsets"
+export MANUS_LEFT_GLOVE_ID="左手套十六进制ID"
+export MANUS_RIGHT_GLOVE_ID="右手套十六进制ID"
+python3 calibration/offset5/solve.py
+```
+
+按提示摆好姿势，按回车后保持约 2 秒。动作 1、2 依次重复两轮，估计左右手旋转。动作 3–5 用最小二乘法联合求解左右手平移。
+
+| 动作 | 要求 |
+|---|---|
+| 1 | 双手摊平，掌心向下，中指伸直 |
+| 2 | 双手中指从指根指向正上方 |
+| 3 | 双手自然靠近，左右中指尖轻触 |
+| 4 | 一只手明显翻掌，两中指尖重新轻触 |
+| 5 | 改变两手接近的夹角，绕另一条轴转动后再次轻触 |
+
+**独立验收**　另选一个未参与拟合的姿势，让中指尖轻触。检查方向残差和指尖距离。任一拟合距离超过 8 mm、验收距离超过 10 mm，或比原偏移增大超过 3 mm 时，建议重采。
+
+新 XML 写入 `calibration/offset5/candidate-时间戳/`。验收通过后，在终端 B 停止旧发布器，将第 2 步的目录换成求解程序打印的候选目录并重启。原文件保持不变。
+
+</details>
+
 ## 目录
+
+### 标定工具
+
+| 文件 | 作用 |
+|---|---|
+| [`lighthouse_calibration.sh`](calibration/lighthouse_calibration.sh) | 新建标定目录并调用 libsurvive 求解基站位姿。 |
+| [`mirror.py`](calibration/offset5/mirror.py) | 启动带本地采样副本的 OSC 转发。 |
+| [`common.py`](calibration/offset5/common.py) | 采集稳定的双手数据，转换坐标并读写左右手 XML。 |
+| [`solve.py`](calibration/offset5/solve.py) | 拟合五动作安装偏移，比较新旧标定误差并导出候选文件。 |
+| [`verify.py`](calibration/offset5/verify.py) | 分别施加已知平移与旋转，核对单手偏移是否按预期生效。 |
 
 ### 采集、通信与通用工具
 
