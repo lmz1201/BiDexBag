@@ -4,7 +4,29 @@
 
 本项目面向将不同物品装入柔性袋的遥操作示教与数据采集。操作者需要用双手捏住袋口两侧并展开袋子，再由一只手维持开口，另一只手抓取物品、调整朝向并放入袋中。袋口会随抓取点移动而变形，因此既要保持双手的相对位置，也要准确复现手掌朝向和指尖捏合动作。
 
-**当前验证范围**　`rigid_v2` 在 MuJoCo 中使用刚性物体，验证双腕跟踪、手指重定向与振动反馈。柔性袋展开、撑口与实际装袋留到实机阶段验证。每侧 UR5 和 LEAP Hand 分别求解 6 个臂关节与 16 个手指关节，双侧共 44 个自由度。
+**当前验证范围**　当前版本 `rigid_v3` 在 MuJoCo 中使用刚性物体，验证双腕跟踪、手指重定向与振动反馈。柔性袋展开、撑口与实际装袋留到实机阶段验证。每侧 UR5 和 LEAP Hand 分别求解 6 个臂关节与 16 个手指关节，双侧共 44 个自由度。
+
+## 映射版本
+
+三个版本分别保留控制器和配套仿真脚本，共用 Tracker、MANUS、ROS 2 和手指重定向接口。当前的 **V3** 对应实验版本 `rigid_v311`（V3.1.1）。
+
+| 版本 | 映射脚本 | 仿真入口 | 主要区别 |
+|---|---|---|---|
+| [V1](rigid_v1/) | [teleop_controller.py](rigid_v1/teleop_controller.py) | [run_v1.sh](rigid_v1/run_v1.sh) | 以接管时的腕部朝向为参考，优先跟踪位置，分关节限制目标速度 |
+| [V2](rigid_v2/) | [teleop_controller.py](rigid_v2/teleop_controller.py) | [run_v2.sh](rigid_v2/run_v2.sh) | 保留实际手掌朝向，自适应滤波，六维加权逆运动学和关节负载反馈 |
+| [V3](rigid_v3/) | [teleop_controller.py](rigid_v3/teleop_controller.py) | [run_v3.sh](rigid_v3/run_v3.sh) | 跟踪时采用局部逆运动学，检查机械臂和手指间距，追踪异常后可重新接收腕部输入 |
+
+## V3 相对 V2 的更新
+
+V3 延续 1∶1 腕部相对位移、绝对朝向映射和双手独立的 PiVLA 求解。主要变化集中在实时跟踪和异常恢复。
+
+- **关节指令连续性**　接管时仍由 [wrist_ik.py](rigid_v3/wrist_ik.py) 求解初始位姿。跟踪时改用 [local_ik.py](rigid_v3/local_ik.py)，从上一帧指令出发，限制单次六关节增量的范数。整步不可行时缩小步长，允许先执行能减小综合误差的局部动作。执行器跟踪误差过大时暂停更新。
+- **机械臂避碰**　根据 MuJoCo 几何体间距及其对关节角的变化率调整求解方向，复核候选姿态和路径中点。分别处理肩部安装接口与其他部件，检查同臂、跨臂及机械臂与手之间的干涉。
+- **手指防穿透**　在 PiVLA 输出后检查同一只手的食指、中指和无名指。出现重叠时优先调整侧摆角，必要时回退到之前的指令。拇指不参与这项修正。
+- **腕部输入恢复**　[input_recovery.py](rigid_v3/input_recovery.py) 检查位置、旋转跳变和时间间隔。连续观测重新稳定后平滑恢复，保留原有标定。腕部观测被拒绝时，合格的局部手指骨架仍可继续求解。
+- **诊断与标定**　移除仿真坐标轴叠加，增加输入拒绝原因、候选动作受阻部件、篮子接触和关节跟踪误差记录。右手翻掌补偿为可选实验项，默认关闭，补偿矩阵与标定时的佩戴方式有关。
+
+目前仍可能在接近奇异位形或多处间距受限时停顿。避碰检查只覆盖选定的几何体和采样姿态，不能保证整条运动路径无碰撞。
 
 ## 代码分工
 
@@ -14,15 +36,14 @@
 | [ros2/](ros2/) | SDK 数据发布、安装偏移配置、双手骨架接收和本地转发 |
 | [mapping/wrist_pose.py](mapping/wrist_pose.py) | 独立输出腕部位置和四元数，保留原有相对映射 |
 | [mapping/manus_to_leap.py](mapping/manus_to_leap.py) | 调用外部手指重定向目标构造与优化器，输出每手 16 个关节角 |
-| [rigid_v2/run_v2.sh](rigid_v2/run_v2.sh) · [仿真驱动](rigid_v2/simulation_driver.py) | 连接接收器与仿真，管理位置执行器、进场和物体复位 |
-| [simulation_session.py](rigid_v2/simulation_session.py) · [initial_pose.py](rigid_v2/initial_pose.py) · [calibration.py](rigid_v2/calibration.py) | 采样、方向参考、待机姿态与接管路径检查 |
-| [kinematics.py](rigid_v2/kinematics.py) · [wrist_ik.py](rigid_v2/wrist_ik.py) | 正运动学、手掌坐标系、雅可比矩阵与加权 IK |
-| [wrist_kalman.py](rigid_v2/wrist_kalman.py) · [跟踪主循环](rigid_v2/teleop_controller.py) | 双腕状态估计、异常观测处理、双手异步求解及关节顺序与符号适配 |
-| [contact_estimator.py](rigid_v2/contact_estimator.py) · [haptic_feedback.py](rigid_v2/haptic_feedback.py) | 估计各指负载，记录接触力对照，发布振动强度并在超时后清零 |
-| [diagnostics.py](rigid_v2/diagnostics.py) | 记录 CSV 日志，在仿真中叠加输入、滤波、求解和执行姿态 |
-| [test_v2.py](rigid_v2/test_v2.py) | 用合成轨迹检查跳变、快速转腕、追踪恢复及 IK 可达性 |
+| [仿真驱动](rigid_v3/simulation_driver.py) · [仿真会话](rigid_v3/simulation_session.py) | 管理位置执行器、接管、进场和物体复位 |
+| [初始姿态](rigid_v3/initial_pose.py) · [标定](rigid_v3/calibration.py) | 生成待机姿态并建立操作方向参考 |
+| [运动学](rigid_v3/kinematics.py) · [腕部滤波](rigid_v3/wrist_kalman.py) | 计算手掌位姿、雅可比矩阵和双腕状态估计 |
+| [负载估计](rigid_v3/contact_estimator.py) · [振动反馈](rigid_v3/haptic_feedback.py) | 估计各指负载并发布振动指令 |
+| [诊断](rigid_v3/diagnostics.py) · [输入恢复测试](rigid_v3/test_recovery.py) | 记录位姿跟踪误差，检查跳变与断流恢复 |
 
-## rigid_v2 更新
+<details>
+<summary>V2 相对 V1 的更新</summary>
 
 ### 腕部跟踪与逆运动学
 
@@ -40,8 +61,16 @@
 - **关节负载估计**。从驱动力矩中扣除估计的空载力矩，结合关节角跟踪误差和速度，按手指汇总并平滑振动强度。默认使用该估计驱动手套振动，保留 MuJoCo 法向接触力作为对照。
 - **姿态可视化与 CSV 日志**。用白、绿、蓝、红四组坐标轴分别显示原始映射、滤波目标、IK 指令和仿真实际姿态。日志记录异常观测、最小奇异值、阻尼、求解耗时及跟踪误差，便于定位抖动和延迟。
 
-原有独立映射入口保留在 [mapping/](mapping/)。
+</details>
 
-## 范围与依赖
+## 运行环境
 
-本仓库归档算法和仿真脚本。运行依赖 ROS 2 Humble、MANUS SDK 与消息包、libsurvive、MuJoCo、NumPy、SciPy 和外部手指重定向环境。场景模型、设备编号、安装偏移、滤波标定数据和运行日志由本地维护。原版脚本的离线检查已通过，现场朝向精度及负载反馈效果仍待验证。
+| 组件 | 实验版本 | 用途 |
+|---|---|---|
+| MANUS Core / Integrated SDK（Windows） | 3.2.1 | 接收 Tracker 位姿，获取手套骨架和腕部数据 |
+| libsurvive | 基于 `32cf62c52744` 的本地修订版 | 在 Ubuntu 上解算 VIVE Tracker 3.0 位姿，使用两台 Base Station 2.0 |
+| ROS 2 | Humble | 发布双手数据、转发到仿真并传递振动指令 |
+| Python | 3.10 环境 | 运行映射和仿真脚本 |
+| PiVLA 手指重定向 | 实验室源码快照 | 使用 scikit-learn、Pinocchio 和 NLopt 求解手指关节角。[适配器](mapping/manus_to_leap.py) 按 SHA-256 校验两个核心源文件 |
+
+MuJoCo 负责刚体仿真，NumPy 和 SciPy 负责矩阵运算、旋转表示与数值求解。Ubuntu 发行版、仿真解释器补丁版本和各 Python 包的具体版本尚未随实验归档，可在仿真环境中用 [环境检查脚本](tools/report_environment.py) 查看。场景模型与标定参数由各版本从本地 `model/` 和 `wrist_noise/` 目录读取。
