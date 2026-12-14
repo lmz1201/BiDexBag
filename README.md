@@ -10,7 +10,6 @@
 
 | 软件 | 版本 | 用途 |
 |---|---|---|
-| Ubuntu | 发行版待确认 | 运行追踪、采集、通信和映射程序 |
 | MANUS Core / Integrated SDK | 3.2.1 | 接收 Tracker 位姿，读取手套骨架与腕部数据 |
 | libsurvive | 基于 `32cf62c52744` 的本地修订版 | 解算两台 VIVE Tracker 3.0 的位姿 |
 | ROS 2 | Humble | 传输双手数据与振动指令 |
