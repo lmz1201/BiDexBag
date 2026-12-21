@@ -6,6 +6,11 @@
 
 系统基于 Ubuntu 采集双腕位姿与手指骨架。每侧 UR5 有 6 个关节，LEAP Hand 有 16 个关节，双侧共 44 个自由度。柔性袋装袋任务留待实机验证。
 
+## 实机接入与 Tracker 安装偏移
+
+- [native_abs](native_abs/README.md) 将 V3.1.1 的绝对腕姿映射和局部 IK 接入实验室 Pinocchio 与 RobotReal。518 已通过离线自检，尚未完成实机联调。运行需要原有 V3.1.1 标定文件、PiVLA 和实验室工作空间。
+- [CAD 计算的左右手 Offset](calibration/offset427/README.md) 适用于对应转接件。与下文的五动作拟合结果分开保存，使用时显式指定目录。
+
 ## 运行环境
 
 | 软件 | 版本 | 用途 |

@@ -1,0 +1,11 @@
+BiDexBag ROS2 publisher only. Translation in mm. Never import as Dashboard cm.
+Nominal fit only. Not measured on the glove. No robot control test.
+STEP base Z=-2.50 mm, factory Head Z=-1.50 mm, TrackRef aligned with STEP.
+Adapter STL: screw X=8 Z=17; pin X=8 Z=3; seat Y=9.30; shoulder Y=2.80.
+Assume the mount middle dot coincides with (8,2.80,17) in STL mm.
+Assume flush seating, symmetric mounting, no in-plane offset, same clocking as stock.
+Height from Head to shoulder = (2.50-1.50)+(9.30-2.80)=7.50 mm.
+If actual dot on screw axis is at STL Y=y, replace Translation.Y with 10.30-y mm.
+Rotation is conditional on the +90 X local-axis conversion and stock +90 X.
+Expected SDK translation (0,0,0.00750) m; quaternion xyzw=(0,1,0,0).
+Keep separate from existing offsets; validate in simulation first.
