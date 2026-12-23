@@ -28,6 +28,8 @@ ex.add_node(node)
 threading.Thread(target=ex.spin,daemon=True).start()
 try:
     robot=Robot(node,virtual_hardware=False,use_high_freq_interp=True,ctrl_freq=60,executor=ex)
+    from touch import Feed
+    feed=Feed() if execute else None
     live=False
     while True:
         line=sock.recv(65536)
@@ -42,6 +44,7 @@ try:
             q=msg['q']
             if not live or len(q)!=44 or not all(map(math.isfinite,q)): raise ValueError('bad target')
             robot.ctrl_joint_pos(q)
+            feed.pulse()
         elif msg['op']!='read': raise ValueError(msg)
         a=robot.get_joint_pos()
         while not math.isfinite(robot.joint_feedback_age_sec()):
@@ -49,6 +52,7 @@ try:
             a=robot.get_joint_pos()
         sock.sendall(json.dumps(a.tolist(),allow_nan=False).encode())
 finally:
+    if globals().get('feed'): feed.close()
     ex.shutdown(timeout_sec=1)
     node.destroy_node()
     if rclpy.ok(): rclpy.shutdown()

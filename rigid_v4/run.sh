@@ -15,6 +15,11 @@ ros(){
     cd "$here"
 }
 case "${1:-check}" in
+touch-worker)
+    source /opt/ros/humble/setup.bash
+    source "$WS/install/setup.bash"
+    source "$HOME/manus/manus_ros_ws/install/setup.bash"
+    exec /usr/bin/python3 -B touch.py "$2" ;;
 drivers)
     ros
     exec ros2 launch grasp_real dual_arm_hand.launch.py ;;
