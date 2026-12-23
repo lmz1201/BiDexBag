@@ -31,17 +31,6 @@ BiDexBag 面向柔性袋装物任务的遥操作示教与数据采集。操作�
 | 反馈与执行 | [native.py](rigid_v4/native.py) · [driver.py](rigid_v4/driver.py) | 读取实机关节反馈，合并双侧目标并调用 RobotReal 下发指令 |
 | 触觉反馈 | [touch.py](rigid_v4/touch.py) | 读取 LEAP 电机电流，按手指估计负载并驱动 MANUS 振动 |
 
-### V4 触觉反馈
-
-在运行 V4 的终端中设置环境变量 `MANUS_LEFT_GLOVE_ID` 和 `MANUS_RIGHT_GLOVE_ID`，分别填写实际手套 ID（十进制或 0x 前缀）。`LEAP_TOUCH` 默认 `off`，设为 `log` 只记录负载，设为 `on` 同时启用振动。两种模式都随实机执行流程启动，接管后才采样。预览不采样。
-
-每手通过 `leap_pos_vel_eff` 异步读取位置、速度和电流。若左右命名空间无法自动识别，分别设置 `LEAP_SERVICE_LEFT` 和 `LEAP_SERVICE_RIGHT` 为完整服务名。按食指、中指、无名指、拇指的顺序，每四个电机取电流绝对值最大值，小指不振动。
-
-- `TOUCH_HZ` 默认每手 100 Hz。实际有效回包率每两秒打印一次，日志位于 `rigid_v4/runtime/touch_*.jsonl`。额外读取会占用驱动总线。
-- `EFFORT_DIV_LEFT` 和 `EFFORT_DIV_RIGHT` 默认 1.34，适用于驱动将原始读数乘以 1.34、硬件单位为 1 mA 的配置。
-- `TOUCH_LOW_MA=65`、`TOUCH_HIGH_MA=250`、`TOUCH_CAP=0.5` 为待标定初值。电流反映电机负载，不能直接代表指尖接触力。
-- 离线测试可运行 `python3 -B rigid_v4/test_touch.py`。
-
 ## V1 至 V3 仿真
 
 - **V1** 由 [simulation_session.py](rigid_v1/simulation_session.py) 组织标定、接管和跟踪，[kinematics.py](rigid_v1/kinematics.py) 计算手掌与指尖位姿。
